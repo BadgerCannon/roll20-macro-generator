@@ -114,6 +114,10 @@ const view = new EditorView({
       theme.of(dark.matches ? oneDark : []),
       EditorView.updateListener.of((u) => {
         if (!u.docChanged) return;
+        // A share link outranks the draft on load, so a stale one would discard this edit on reload.
+        if (location.hash.startsWith('#src=')) {
+          history.replaceState(null, '', location.pathname + location.search);
+        }
         clearTimeout(debounce);
         debounce = window.setTimeout(() => {
           debounce = undefined;
@@ -302,11 +306,19 @@ function flush() {
   update();
 }
 
-$('save').addEventListener('click', () => {
+window.addEventListener('pagehide', flush);
+
+function save() {
   flush();
   const entry = addHistory(defaultTitle(), source());
   flash(entry ? `Saved "${entry.title}"` : 'Could not save: browser storage is not available');
   if (!drawer.hidden) renderHistory();
+}
+$('save').addEventListener('click', save);
+document.addEventListener('keydown', (e) => {
+  if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || e.key.toLowerCase() !== 's') return;
+  e.preventDefault();
+  if (!e.repeat) save();
 });
 
 function renderHistory() {

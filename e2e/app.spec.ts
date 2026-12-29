@@ -96,6 +96,32 @@ test('share link restores the DSL', async ({ page, context }) => {
   await expect(other.locator('.card pre')).toHaveText([NESTED_OUT]);
 });
 
+test('edits made after sharing survive a reload', async ({ page }) => {
+  await setDsl(page, NESTED);
+  await page.getByRole('button', { name: 'Share' }).click();
+  await expect(page).toHaveURL(/#src=/);
+  await setDsl(page, 'macros:\n  newer:\n    body: hi\n');
+  await page.reload();
+  await expect(page.locator('.card h3')).toHaveText(['newer']);
+});
+
+test('Ctrl+S saves to history', async ({ page }) => {
+  await setDsl(page, NESTED);
+  await page.keyboard.press('ControlOrMeta+s');
+  await expect(page.locator('#status')).toContainText('Saved "check"');
+  await page.getByRole('button', { name: 'History' }).click();
+  await expect(page.locator('#history-list .title')).toHaveText('check');
+});
+
+test('saves text that does not compile', async ({ page }) => {
+  await setDsl(page, 'macros:\n  m:\n    body: *bold*\n');
+  await page.keyboard.press('ControlOrMeta+s');
+  await expect(page.locator('#status')).toContainText('Saved');
+  await expect(page.locator('#doc-diagnostics')).toContainText('Put quotes around');
+  await page.reload();
+  await expect(page.locator('.cm-content')).toContainText('*bold*');
+});
+
 test('works when browser storage is blocked', async ({ browser }) => {
   const context = await browser.newContext();
   await context.addInitScript(() => {
