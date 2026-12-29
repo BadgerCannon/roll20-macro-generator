@@ -179,6 +179,40 @@ macros:
     ).toBe('?{Spell|Grease,slick|,}');
   });
 
+  it('escapes commas in option labels at the depth of the query', () => {
+    expect(
+      out(`
+macros:
+  m:
+    queries:
+      list: { prompt: List, options: ['1,000', { label: 'Two, 2', value: 2 }] }
+      map: { prompt: Map, options: { 'Yes, all': 1, No: 0 } }
+    choose:
+      prompt: P
+      layout: compact
+      options:
+        - { label: 'A, b', value: '\${map} \${list}' }
+        - { separator: '-, -' }
+        - for: { n: ['x, y'] }
+          value: v
+`),
+    ).toBe(
+      '?{P|A&#44; b,?{Map&#124;Yes&amp;#44; all&#44;1&#124;No&#44;0&#125; ?{List&#124;1&amp;#44;000&#124;Two&amp;#44; 2&#44;2&#125;|-&#44; -|x&#44; y,v}',
+    );
+  });
+
+  it('keeps a button intact when its query has a comma in an option label', () => {
+    expect(
+      out(`
+macros:
+  m:
+    queries: { q: { prompt: P, options: { 'A, b': 1, C: 2 } } }
+    template: default
+    fields: { Go: { button: { label: Roll, send: '\${q}' } } }
+`),
+    ).toBe('&{template:default} {{Go=[Roll](!&#13;&#63;{P|A, b,1|C,2})}}');
+  });
+
   it('renders separator options', () => {
     expect(
       out(`
