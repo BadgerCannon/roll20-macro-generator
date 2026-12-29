@@ -110,7 +110,17 @@ test('Ctrl+S saves to history', async ({ page }) => {
   await page.keyboard.press('ControlOrMeta+s');
   await expect(page.locator('#status')).toContainText('Saved "check"');
   await page.getByRole('button', { name: 'History' }).click();
-  await expect(page.locator('#history-list .title')).toHaveText('check');
+  const saved = page.locator('#history-list .title');
+  await expect(saved).toHaveText('check');
+
+  const press = (key: string) =>
+    page
+      .locator('body')
+      .dispatchEvent('keydown', { key, code: 'KeyS', ctrlKey: true, cancelable: true });
+  await press('o'); // Dvorak
+  await expect(saved).toHaveCount(1);
+  await press('ы'); // Russian
+  await expect(saved).toHaveCount(2);
 });
 
 test('saves text that does not compile', async ({ page }) => {

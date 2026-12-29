@@ -276,9 +276,9 @@ macros:
 
 describe('compile diagnostics', () => {
   it('reports unquoted text that YAML reads as an alias', () => {
-    const { diagnostics } = compile('macros:\n  m:\n    body: *bold*\n');
+    const { diagnostics } = compile('vars: { a: &x 1, b: *x }\nmacros:\n  m:\n    body: *bold*\n');
     expect(diagnostics).toMatchObject([
-      { severity: 'error', code: 'yaml-alias', line: 3, col: 11 },
+      { severity: 'error', code: 'yaml-alias', line: 4, col: 11 },
     ]);
   });
 

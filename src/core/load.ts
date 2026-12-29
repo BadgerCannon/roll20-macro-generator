@@ -58,9 +58,13 @@ export function load(source: string): Loaded {
   } catch (e) {
     if (!(e instanceof ReferenceError)) throw e;
     let d: Diagnostic = { severity: 'error', code: 'yaml-alias', message: e.message };
+    const anchors = new Set<string>();
     visit(yaml, {
+      Value(_, node) {
+        if (node.anchor) anchors.add(node.anchor);
+      },
       Alias(_, node) {
-        if (node.resolve(yaml)) return undefined;
+        if (anchors.has(node.source)) return undefined;
         const message = `YAML reads \`*${node.source}\` as an alias. Put quotes around text that starts with \`*\``;
         d = at({ ...d, message }, node.range![0], node.range![1]);
         return visit.BREAK;

@@ -316,7 +316,9 @@ function save() {
 }
 $('save').addEventListener('click', save);
 document.addEventListener('keydown', (e) => {
-  if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || e.key.toLowerCase() !== 's') return;
+  // Non-Latin layouts give no Latin letter, so use the key position there.
+  const isS = /^[a-z]$/i.test(e.key) ? e.key.toLowerCase() === 's' : e.code === 'KeyS';
+  if (!isS || !(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
   e.preventDefault();
   if (!e.repeat) save();
 });
