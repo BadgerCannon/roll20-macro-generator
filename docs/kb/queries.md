@@ -42,6 +42,7 @@ Calls (`@{}`, `%{}`, `#macro`) are never escaped.
 Characters in option *text* (not a nested query) that collide with query syntax also need
 escaping at depth 1. Examples: commas in prose (Bron's wild table uses `&#44;`), commas in
 grouped rolls `{5&#44; @{level} &#125;kl1`, and `}` of injected template fields `&#125;&#125;`.
+A comma in an option **label** needs it too, because the first plain `,` starts the value.
 
 An alternative Pathfinder style escapes the **opening** brace of an inner query
 (`?&#123;Spell Level?&#125;`), so the inner query is only recognised after the outer

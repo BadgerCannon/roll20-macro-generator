@@ -1,6 +1,12 @@
 import type { Diagnostic } from './diagnostics';
 import { ExprError, interpolate, type Value } from './expr';
-import { literalMarker, rollDefMarker, rollReuseMarker } from './r20/parse';
+import {
+  literalMarker,
+  rollDefMarker,
+  rollReuseMarker,
+  LITERAL_COMMA,
+  markLabelCommas,
+} from './r20/parse';
 import type {
   Button,
   Chat,
@@ -245,6 +251,10 @@ class Expander {
     }
   }
 
+  private label(v: Scalar, path: Path, scope: Record<string, Value>): string {
+    return markLabelCommas(this.str(v, path, scope));
+  }
+
   private queryText(q: QueryDef, path: Path, scope: Record<string, Value>): string {
     {
       if (typeof q === 'string') return `?{${this.str(q, path, scope)}}`;
@@ -256,12 +266,12 @@ class Expander {
           const p = [...path, 'options', i];
           out +=
             typeof o === 'object'
-              ? `|${this.str(o.label, p, scope)},${this.str(o.value, p, scope)}`
-              : `|${this.str(o, p, scope)}`;
+              ? `|${this.label(o.label, p, scope)},${this.str(o.value, p, scope)}`
+              : `|${this.label(o, p, scope)}`;
         });
       } else if (opts) {
         for (const [label, value] of Object.entries(opts)) {
-          out += `|${this.str(label, [...path, 'options'], scope)},${this.str(value, [...path, 'options', label], scope)}`;
+          out += `|${this.label(label, [...path, 'options'], scope)},${this.str(value, [...path, 'options', label], scope)}`;
         }
       }
       return out + '}';
@@ -298,7 +308,10 @@ class Expander {
 
   /** Chat buttons (kb: buttons.md). Targets are made opaque so the parser keeps them intact. */
   private button(b: Button, path: Path, scope: Record<string, Value>): string {
-    const label = this.str(b.label, [...path, 'label'], scope);
+    // The whole button becomes one literal marker, and markers cannot nest.
+    const str = (key: keyof Button) =>
+      this.str(b[key]!, [...path, key], scope).replaceAll(LITERAL_COMMA, ',');
+    const label = str('label');
     const set = [b.ability, b.macro, b.api, b.send].filter((x) => x !== undefined).length;
     if (set !== 1) {
       throw new ExpandError(
@@ -308,11 +321,10 @@ class Expander {
       );
     }
     let target: string;
-    if (b.ability !== undefined) target = '~' + this.str(b.ability, [...path, 'ability'], scope);
-    else if (b.macro !== undefined)
-      target = '!&#13;#' + this.str(b.macro, [...path, 'macro'], scope);
-    else if (b.api !== undefined) target = '!' + defer(this.str(b.api, [...path, 'api'], scope));
-    else target = '!&#13;' + defer(this.str(b.send!, [...path, 'send'], scope));
+    if (b.ability !== undefined) target = '~' + str('ability');
+    else if (b.macro !== undefined) target = '!&#13;#' + str('macro');
+    else if (b.api !== undefined) target = '!' + defer(str('api'));
+    else target = '!&#13;' + defer(str('send'));
     return literalMarker(`[${label}](${target.replace(/\)/g, '&#41;')})`);
   }
 
@@ -339,7 +351,7 @@ class Expander {
 
   private option(o: Option, path: Path, scope: Record<string, Value>): string[] {
     if ('separator' in o) {
-      return [o.separator === true ? SEPARATOR : this.str(o.separator, path, scope)];
+      return [o.separator === true ? SEPARATOR : this.label(o.separator, path, scope)];
     }
     if ('for' in o) return this.loop(o, path, scope);
     this.spend(path);
@@ -394,7 +406,7 @@ class Expander {
     path: Path,
     scope: Record<string, Value>,
   ): string {
-    const label = this.str(o.label, [...path, 'label'], scope);
+    const label = this.label(o.label, [...path, 'label'], scope);
     let value: string;
     if (o.value !== undefined) value = this.str(o.value, [...path, 'value'], scope);
     else {

@@ -53,6 +53,17 @@ class Parser {
     return nodes;
   }
 
+  /** Offsets of the commas that would end this text early if it were an option label. */
+  labelCommas(): number[] {
+    const found: number[] = [];
+    while (this.pos < this.src.length) {
+      this.seq({ query: true, comma: true, roll: false });
+      if (this.src[this.pos] === ',') found.push(this.pos);
+      this.pos++;
+    }
+    return found;
+  }
+
   private seq(opts: SeqOpts): Node[] {
     const nodes: Node[] = [];
     let text = '';
@@ -229,6 +240,19 @@ class Parser {
     });
     return this.src.slice(start);
   }
+}
+
+export const LITERAL_COMMA = literalMarker(',');
+
+/** Marks the commas in an option label as text, so they do not start the value (kb: queries.md). */
+export function markLabelCommas(label: string): string {
+  let out = '';
+  let from = 0;
+  for (const at of new Parser(label).labelCommas()) {
+    out += label.slice(from, at) + LITERAL_COMMA;
+    from = at + 1;
+  }
+  return out + label.slice(from);
 }
 
 export function parse(src: string): ParseResult {
