@@ -309,6 +309,13 @@ macros:
 });
 
 describe('compile diagnostics', () => {
+  it('reports unquoted text that YAML reads as an alias', () => {
+    const { diagnostics } = compile('vars: { a: &x 1, b: *x }\nmacros:\n  m:\n    body: *bold*\n');
+    expect(diagnostics).toMatchObject([
+      { severity: 'error', code: 'yaml-alias', line: 4, col: 11 },
+    ]);
+  });
+
   it('reports YAML syntax errors with a position', () => {
     const r = compile('macros:\n  m: [unclosed\n');
     expect(r.diagnostics[0]).toMatchObject({ severity: 'error', line: expect.any(Number) });

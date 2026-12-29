@@ -1,4 +1,4 @@
-import { isNode, LineCounter, parseDocument, type Document as YamlDocument } from 'yaml';
+import { isNode, LineCounter, parseDocument, visit, type Document as YamlDocument } from 'yaml';
 import type { Diagnostic } from './diagnostics';
 import { Document } from './schema';
 
@@ -52,7 +52,28 @@ export function load(source: string): Loaded {
   }
   if (yaml.errors.length) return { doc: undefined, diagnostics, locate, at, yaml };
 
-  const result = Document.safeParse(yaml.toJS({ maxAliasCount: 1000 }));
+  let data: unknown;
+  try {
+    data = yaml.toJS({ maxAliasCount: 1000 });
+  } catch (e) {
+    if (!(e instanceof ReferenceError)) throw e;
+    let d: Diagnostic = { severity: 'error', code: 'yaml-alias', message: e.message };
+    const anchors = new Set<string>();
+    visit(yaml, {
+      Value(_, node) {
+        if (node.anchor) anchors.add(node.anchor);
+      },
+      Alias(_, node) {
+        if (anchors.has(node.source)) return undefined;
+        const message = `YAML reads \`*${node.source}\` as an alias. Put quotes around text that starts with \`*\``;
+        d = at({ ...d, message }, node.range![0], node.range![1]);
+        return visit.BREAK;
+      },
+    });
+    return { doc: undefined, diagnostics: [d], locate, at, yaml };
+  }
+
+  const result = Document.safeParse(data);
   if (!result.success) {
     for (const issue of result.error.issues) {
       diagnostics.push(
