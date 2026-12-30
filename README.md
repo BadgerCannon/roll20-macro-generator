@@ -61,6 +61,8 @@ the macros appear on the right as you type, each with a **Copy** button.
 - **Examples** loads any file from [`examples/`](examples).
 - **Save** keeps a snapshot in **History**, which stays in this browser (localStorage). From
   History you can restore, rename, delete, and export or import snapshots as JSON.
+- **YAML**, **Card** and **Flow** switch the left pane between the text, an editable chat card and
+  an editable flowchart. All three edit the same YAML ([details](docs/visual-editor.md)).
 - Your current text is kept as a draft between visits.
 - **Share** copies a link that contains the DSL itself; nothing is uploaded.
 

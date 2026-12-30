@@ -1,5 +1,5 @@
 import './style.css';
-import { indentWithTab } from '@codemirror/commands';
+import { indentWithTab, isolateHistory, redo, undo } from '@codemirror/commands';
 import { linter, lintGutter, type Diagnostic as CmDiagnostic } from '@codemirror/lint';
 import { Compartment, EditorState } from '@codemirror/state';
 import { oneDark } from '@codemirror/theme-one-dark';
@@ -10,6 +10,7 @@ import type { JSONSchema7 } from 'json-schema';
 import { compressToEncodedURIComponent, decompressFromEncodedURIComponent } from 'lz-string';
 import { compile, type CompileResult, type Diagnostic } from '../core';
 import { jsonSchema } from '../core/schema';
+import { el } from './dom';
 import {
   addHistory,
   exportHistory,
@@ -20,6 +21,8 @@ import {
   renameHistory,
   saveDraft,
 } from './storage';
+import { createVisual, type Mode } from './visual';
+import { diff } from './yaml-edit';
 
 // ---------------------------------------------------------------------------------------------
 // Examples bundled from examples/*.r20.yaml
@@ -36,15 +39,6 @@ const examples = Object.entries(exampleFiles)
   );
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-const el = <K extends keyof HTMLElementTagNameMap>(
-  tag: K,
-  props: Partial<HTMLElementTagNameMap[K]> = {},
-  ...children: (Node | string)[]
-): HTMLElementTagNameMap[K] => {
-  const e = Object.assign(document.createElement(tag), props);
-  e.append(...children);
-  return e;
-};
 
 const status = $<HTMLSpanElement>('status');
 let statusTimer: number | undefined;
@@ -123,6 +117,7 @@ const view = new EditorView({
           debounce = undefined;
           update();
         }, 200);
+        visual.refresh();
       }),
     ],
   }),
@@ -140,11 +135,35 @@ function setSource(text: string) {
   update();
 }
 
-function goTo(d: Diagnostic) {
-  if (d.from === undefined) return;
-  view.dispatch({ selection: { anchor: d.from }, scrollIntoView: true });
+function goTo(pos: number) {
+  setView('yaml');
+  view.dispatch({ selection: { anchor: pos }, scrollIntoView: true });
   view.focus();
 }
+
+// ---------------------------------------------------------------------------------------------
+// Card and Flow views
+
+const visual = createVisual($('visual'), {
+  source,
+  apply: (text, typing) =>
+    view.dispatch({
+      changes: diff(source(), text),
+      userEvent: typing ? 'input.type' : 'input',
+      ...(!typing && { annotations: isolateHistory.of('full') }),
+    }),
+  goTo,
+  undo: () => undo(view),
+  redo: () => redo(view),
+});
+
+const viewButtons = document.querySelectorAll<HTMLButtonElement>('#views button');
+function setView(mode: Mode) {
+  $('editor').hidden = mode !== 'yaml';
+  for (const b of viewButtons) b.setAttribute('aria-pressed', String(b.dataset.view === mode));
+  visual.show(mode);
+}
+for (const b of viewButtons) b.addEventListener('click', () => setView(b.dataset.view as Mode));
 
 // ---------------------------------------------------------------------------------------------
 // Output
@@ -182,7 +201,7 @@ function diagList(ds: Diagnostic[]): HTMLUListElement | null {
           { className: 'loc', type: 'button', title: 'Show in editor' },
           `line ${d.line}`,
         );
-        loc.addEventListener('click', () => goTo(d));
+        loc.addEventListener('click', () => goTo(d.from ?? 0));
         msg.append(loc);
       }
       li.append(msg);

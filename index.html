@@ -42,9 +42,15 @@
       <section class="pane editor-pane" aria-label="DSL editor">
         <div class="pane-head">
           <h2>DSL <span class="muted">(YAML)</span></h2>
+          <div id="views" role="group" aria-label="Editor view">
+            <button type="button" data-view="yaml" aria-pressed="true">YAML</button>
+            <button type="button" data-view="card" aria-pressed="false">Card</button>
+            <button type="button" data-view="flow" aria-pressed="false">Flow</button>
+          </div>
           <span id="status" class="muted" role="status" aria-live="polite"></span>
         </div>
         <div id="editor"></div>
+        <div id="visual" hidden></div>
       </section>
       <section class="pane output-pane" aria-label="Generated macros">
         <div class="pane-head">
