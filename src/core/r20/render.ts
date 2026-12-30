@@ -34,7 +34,6 @@ export interface RenderProblem {
 interface RollInfo {
   node: RollNode;
   depth: number;
-  order: number;
   message: number;
 }
 
@@ -43,7 +42,6 @@ function collectRolls(nodes: Node[]) {
   const rolls: RollInfo[] = [];
   const unstableMessages = new Set<number>();
   const reuses: { name: string; message: number; inRoll: boolean }[] = [];
-  let order = 0;
   let message = 0;
 
   const walk = (ns: Node[], rollDepth: number, inQuery: boolean, top: boolean) => {
@@ -55,7 +53,7 @@ function collectRolls(nodes: Node[]) {
           break;
         case 'roll':
           if (inQuery) unstableMessages.add(message);
-          else rolls.push({ node: n, depth: rollDepth, order: order++, message });
+          else rolls.push({ node: n, depth: rollDepth, message });
           walk(n.body, rollDepth + 1, inQuery, false);
           break;
         case 'query':
@@ -78,9 +76,36 @@ function collectRolls(nodes: Node[]) {
 }
 
 /**
- * Roll20 numbers inline rolls in evaluation order: the most deeply nested rolls first, then
- * left to right (kb: order-of-operations.md step 6, dice.md "Reusing rolls").
+ * The rolls of one message in the order that Roll20 numbers them, up to the point where that
+ * order is known. `list` is in document order (kb: dice.md "Reusing rolls").
  */
+function numbered(list: RollInfo[]): RollInfo[] {
+  const trees: RollInfo[][] = [];
+  for (const r of list) {
+    if (r.depth === 0) trees.push([r]);
+    else trees.at(-1)!.push(r);
+  }
+  const first = trees.findIndex((t) => t.length > 1);
+  if (first < 0) return list;
+  const tree = trees[first]!;
+  const after = trees.slice(first + 1);
+  const restIsFlat = after.every((t) => t.length === 1);
+  if (first === 0) {
+    const inner: RollInfo[] = [];
+    const open: RollInfo[] = [];
+    for (const r of tree) {
+      while (open.length > r.depth) inner.push(open.pop()!);
+      open.push(r);
+    }
+    return [...inner, ...open.reverse(), ...(restIsFlat ? after.flat() : [])];
+  }
+  const leaves = tree.filter((r, i) => (tree[i + 1]?.depth ?? 0) <= r.depth);
+  const known = [...trees.slice(0, first).flat(), ...leaves];
+  return restIsFlat && leaves.length === tree.length - 1
+    ? [...known, ...after.flat(), tree[0]!]
+    : known;
+}
+
 export function assignRollIndices(nodes: Node[]): {
   index: Map<string, number>;
   problems: RenderProblem[];
@@ -89,6 +114,7 @@ export function assignRollIndices(nodes: Node[]): {
   const index = new Map<string, number>();
   const nameMessage = new Map<string, number>();
   const problems: RenderProblem[] = [];
+  const uncertain = new Set<string>();
   const byMessage = new Map<number, RollInfo[]>();
   for (const r of rolls) {
     const list = byMessage.get(r.message) ?? [];
@@ -96,11 +122,13 @@ export function assignRollIndices(nodes: Node[]): {
     byMessage.set(r.message, list);
   }
   for (const list of byMessage.values()) {
-    list.sort((a, b) => b.depth - a.depth || a.order - b.order);
-    list.forEach((r, i) => {
+    const known = new Set(numbered(list));
+    const rest = list.filter((r) => !known.has(r));
+    [...known, ...rest].forEach((r, i) => {
       if (r.node.name !== undefined) {
         index.set(r.node.name, i);
         nameMessage.set(r.node.name, r.message);
+        if (i >= known.size) uncertain.add(r.node.name);
       }
     });
   }
@@ -123,6 +151,13 @@ export function assignRollIndices(nodes: Node[]): {
         code: 'reuse-in-roll',
         severity: 'error',
         message: `\`$[[n]]\` for roll \`${u.name}\` is display-only and cannot be used inside another inline roll`,
+      });
+    }
+    if (uncertain.has(u.name)) {
+      problems.push({
+        code: 'reuse-uncertain',
+        severity: 'warning',
+        message: `Reusing roll \`${u.name}\` can show the wrong result, because Roll20 numbers it in an unknown order. Put it before the nested rolls on the same line`,
       });
     }
     if (unstableMessages.has(u.message)) {

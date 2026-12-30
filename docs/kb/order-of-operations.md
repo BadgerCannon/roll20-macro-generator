@@ -29,5 +29,5 @@ Source: Complete Guide to Macros & Rolls → _Order of Operations_.
   linter warns when a call sits inside a query option.
 - Because entities are decoded once per query level, each extra nesting level needs one
   more layer of `&amp;` (see [html-entities.md](html-entities.md)).
-- Inline rolls are numbered in evaluation order (innermost first, then left to right).
-  `$[[n]]` refers to that index (see [dice.md](dice.md)).
+- `$[[n]]` refers to the number of an inline roll. The numbers depend on where the nested rolls
+  are (see [dice.md](dice.md)).

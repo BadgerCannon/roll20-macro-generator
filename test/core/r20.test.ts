@@ -109,10 +109,49 @@ describe('nested query escaping (kb: queries.md)', () => {
 });
 
 describe('named roll reuse (kb: dice.md)', () => {
-  it('numbers the deepest rolls first', () => {
+  // Each roll has a distinct total, listed in the order that Roll20 numbered them in a real game.
+  it.each([
+    ['[[11]] [[ [[22]] + 100 ]]', [11, 22, 122]],
+    ['[[11]] [[ [[22]] + [[33]] + 100 ]] [[44]]', [11, 22, 33, 44, 155]],
+    ['[[ [[22]] + 100 ]] [[33]] [[44]]', [22, 122, 33, 44]],
+    ['[[ [[1000]] + [[ [[22]] + 100 ]] ]] [[33]]', [1000, 22, 122, 1122, 33]],
+    ['[[ [[ [[22]] + 100 ]] + [[1000]] ]] [[33]]', [22, 122, 1000, 1122, 33]],
+    ['[[ [[ [[22]] + 100 ]] + [[ [[23]] + 200 ]] ]] [[33]]', [22, 122, 23, 223, 345, 33]],
+  ])('numbers %s in Roll20 order', (src, totals) => {
+    const total = (body: string): number =>
+      body
+        .replace(/[[\]]/g, '')
+        .split('+')
+        .reduce((sum, n) => sum + Number(n), 0);
+    const starts = [...src.matchAll(/\[\[/g)].map((m) => m.index);
+    for (const at of starts) {
+      let end = at;
+      let depth = 0;
+      do {
+        if (src.startsWith('[[', end)) depth++;
+        if (src.startsWith(']]', end)) depth--;
+        end += /^(\[\[|\]\])/.test(src.slice(end)) ? 2 : 1;
+      } while (depth);
+      const marked = src.slice(0, at) + rollDefMarker('x') + src.slice(at);
+      const { text, problems } = r(`${marked} ${rollReuseMarker('x')}`);
+      expect(problems).toEqual([]);
+      expect(text).toMatch(
+        new RegExp(`\\$\\[\\[${totals.indexOf(total(src.slice(at, end)))}\\]\\]$`),
+      );
+    }
+  });
+
+  it('warns when the number is not known', () => {
+    const { problems } = r(
+      `[[11]] [[ [[22]] + 100 ]] [[ [[33]] + 200 ]] ${rollDefMarker('a')}[[44]] ${rollReuseMarker('a')}`,
+    );
+    expect(problems.map((p) => p.code)).toEqual(['reuse-uncertain']);
+  });
+
+  it('numbers a nested roll after the plain rolls before it', () => {
     const src = `/em hits with [[?{Level|1|2}+2]] missiles. Total: [[${rollDefMarker('dart')}[[1d4+1]] * ?{Level}]] Each does ${rollReuseMarker('dart')} force damage.`;
     expect(out(src)).toBe(
-      '/em hits with [[?{Level|1|2}+2]] missiles. Total: [[[[1d4+1]] * ?{Level}]] Each does $[[0]] force damage.',
+      '/em hits with [[?{Level|1|2}+2]] missiles. Total: [[[[1d4+1]] * ?{Level}]] Each does $[[1]] force damage.',
     );
   });
 

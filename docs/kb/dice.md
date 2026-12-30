@@ -27,20 +27,30 @@ Pathfinder Examples; rmacro grammar.
 
 ## Reusing rolls `$[[n]]`
 
-After inline rolls run, `$[[n]]` displays the result of inline roll `n`. Numbering is in
-evaluation order, innermost first and then left to right:
+After inline rolls run, `$[[n]]` displays the result of inline roll `n`. Each line of a macro is a
+separate message with its own numbering. This is the example from the Roll20 wiki:
 
 ```
 &{template:default} [[ [[1d20]] + [[1d6]] + [[6]] ]] {{name=My Attack}} {{$[[0]] + $[[1]] + $[[2]]==$[[3]]}}
 ```
 
 Here 1d20 is `$[[0]]`, 1d6 is `$[[1]]`, 6 is `$[[2]]` and the outer sum is `$[[3]]`.
-**Numbering rule used by the generator: deepest nesting level first, across the whole
-message, then left to right.** Both readings agree on the wiki example above. The rmacro
-sample settles the difference: in
-`/em hits … [[?{Level cast at|…}+2]] magic missiles. Total damage is: [[[[1d4+1]]*?{Level cast at}]] Each missile does $[[0]] force damage.`
-`$[[0]]` is the nested `1d4+1`, not the first top-level roll. Each line of a macro is a
-separate message with its own numbering.
+
+These rules come from tests in a real game on 30 December 2026. A plain roll has no roll inside it.
+
+| Line | Order of the numbers |
+| --- | --- |
+| Only plain rolls | left to right |
+| Starts with a nested roll, then only plain rolls | the nested roll from the inside out, then the plain rolls |
+| Plain rolls, one nested roll with one level, more plain rolls | all plain and inner rolls from left to right, then the outer roll |
+
+For example, `[[11]] [[ [[22]] + 100 ]] [[33]]` gives 11, 22, 33, 122. In
+`[[ [[22]] + 100 ]] [[33]]` the order is 22, 122, 33.
+
+With more nested rolls on the line, the order follows no rule that we know. For example,
+`[[ [[22]] + 100 ]] [[ [[33]] + 200 ]] [[44]]` gives 22, 122, 33, 44, 233. The start of the line is
+still safe: the plain rolls before the first nested roll, and then its innermost rolls. The generator
+gives a warning when a reused roll is outside the known part.
 
 `$[[n]]` is display-only; it cannot be used inside another inline roll's math. If a
 preceding query option contains inline rolls, the index depends on the chosen option,
