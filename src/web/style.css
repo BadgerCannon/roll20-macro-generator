@@ -534,6 +534,18 @@ button.primary {
 #visual .info-block .value {
   text-align: center;
 }
+.stat-table {
+  display: grid;
+  grid-template-columns: 3.5rem repeat(2, minmax(0, 1fr));
+}
+.stat-table > * {
+  padding: 0.2rem 0.5rem;
+}
+.stat-table > :nth-child(6n + 4),
+.stat-table > :nth-child(6n + 5),
+.stat-table > :nth-child(6n + 6) {
+  background: var(--surface-2);
+}
 .roll-line {
   display: grid;
   grid-template-columns: 5fr 7fr;

@@ -83,6 +83,16 @@ The header color comes from `weapon` (green), `spell` (purple), `ability` (teal)
 `deathsave` (near black). It is gray without them. With `showclassactions`, unknown fields appear
 as rows.
 
+With `npccorestats`, the card has a Stat / Score / Mod table. The table always lists all six
+abilities, and the cells of missing fields are empty.
+
+Roll20 does not show text that is outside the `{{…}}` fields of a `5eDefault` card. For example, a
+test attribute with the text `(spell cast)` after the fields did not appear. If the attribute holds
+complete `{{key=value}}` fields, they become part of the card.
+
+A test game with sheet version 1.1.4 confirmed the header colors of `weapon`, `spell` and a plain
+card on 30 December 2026. It also confirmed the spell, monster and multi-attack rows.
+
 The card background is always white, and the template sets no text color for the body. In the dark
 chat theme, the body text was white on white (seen in a test game on 30 December 2026).
 

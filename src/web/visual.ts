@@ -399,7 +399,16 @@ export function createVisual(root: HTMLElement, host: Host) {
         el(
           'div',
           { className: 'message' },
-          el('span', { className: 'key' }, key, from ? badge(`from ${from}`) : ''),
+          el(
+            'span',
+            { className: 'key' },
+            key,
+            from ? badge(`from ${from}`) : '',
+            // kb: roll-templates.md
+            key === 'text' && known && !String(full[key]).includes('{{')
+              ? badge('Roll20 shows this only if it adds {{fields}}')
+              : '',
+          ),
           cell([...base, key], key, full[key]),
         ),
       );
@@ -456,24 +465,41 @@ export function createVisual(root: HTMLElement, host: Host) {
         ...HEAD.flatMap((keys) => group('head-line', slots(keys))),
       ),
     ];
-    /** The switch of the two-column block that a field belongs to. */
-    const block = (k: string) =>
-      ['spellshowinfoblock', 'npccorestats'].find((b) => FIFTH[k]!.includes(b));
-    const drawn = new Set<string>();
+    const isInfo = (k: string) => FIFTH[k]!.includes('spellshowinfoblock');
+    const isStat = (k: string) => FIFTH[k]!.includes('npccorestats');
+    const statTable = () =>
+      el(
+        'div',
+        { className: 'stat-table' },
+        ...['Stat', 'Score', 'Mod'].map((name) => el('b', {}, name)),
+        ...Object.keys(FIFTH)
+          .filter((k) => isStat(k) && !k.endsWith('_mod'))
+          .flatMap((k) => [
+            el('span', {}, FIFTH[k]![0]),
+            ...[k, `${k}_mod`].map((cellKey) => {
+              const [x] = onCard([cellKey]);
+              return x ? rowOf(x, 'slot prose') : el('span');
+            }),
+          ]),
+      );
+    let infoDrawn = false;
+    let statsDrawn = false;
     for (const key of Object.keys(FIFTH)) {
       if (HEAD.flat().includes(key)) continue;
-      const b = block(key);
-      if (b) {
-        if (!drawn.has(b))
+      if (isInfo(key)) {
+        if (!infoDrawn)
           parts.push(
             ...group(
               'info-block',
-              onCard(Object.keys(FIFTH).filter((k) => block(k) === b)).map((x) =>
+              onCard(Object.keys(FIFTH).filter(isInfo)).map((x) =>
                 rowOf(x, 'slot prose', FIFTH[x.e.key]![0]),
               ),
             ),
           );
-        drawn.add(b);
+        infoDrawn = true;
+      } else if (isStat(key)) {
+        if (!statsDrawn && set.has('npccorestats')) parts.push(statTable());
+        statsDrawn = true;
       } else if (ROLL.includes(key)) {
         if (key === 'rollname')
           parts.push(

@@ -86,7 +86,8 @@ An edit that breaks the schema is refused, and the YAML keeps the last valid val
 
 - `5eDefault` follows the order, labels, switches and colors of the D&D 5E (Community Contributed)
   sheet ([layout](kb/roll-templates.md#5edefault-layout)).
-  Fields that Roll20 will not show are listed below the card with the reason. Every other template
+  Fields that Roll20 will not show are listed below the card with the reason. A badge marks `text`,
+  because Roll20 shows it only if it adds `{{fields}}`. Every other template
   gets a title and rows.
 - The card does not roll dice or work out `${level + 3}`. It always shows critical hit rows.
 - The card shows the loop template, not each loop value.

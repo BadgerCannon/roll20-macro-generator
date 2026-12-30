@@ -189,3 +189,23 @@ test('every example opens in both views, unchanged, without page overflow', asyn
   }
   expect(errors).toEqual([]);
 });
+
+test('Card draws the monster stat table and marks text that Roll20 drops', async ({ page }) => {
+  await setDsl(
+    page,
+    `macros:
+  ogre:
+    template: 5eDefault
+    fields: { title: Ogre, npccorestats: 1, npc_wisdom: 7, npc_charisma_mod: -2 }
+    text: after the card
+`,
+  );
+  await view(page, 'Card');
+  const cells = page.locator('.stat-table > *');
+  await expect(cells).toHaveCount(21);
+  await expect(cells.nth(16)).toContainText('7');
+  await expect(cells.nth(17)).toBeEmpty();
+  await expect(cells.nth(19)).toBeEmpty();
+  await expect(cells.nth(20)).toContainText('-2');
+  await expect(page.locator('.message')).toContainText('Roll20 shows this only if');
+});
