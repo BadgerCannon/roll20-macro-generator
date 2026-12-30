@@ -73,6 +73,100 @@ export function macroFields(doc: Document, name: string): FieldEntry[] {
   });
 }
 
+/**
+ * Fields that `5eDefault` draws, in card order: the label it prints, then the fields that must be
+ * set for it to appear (`a|b` means either). kb: roll-templates.md "5eDefault layout"
+ */
+const ROLL_TYPE = 'noadvroll|showadvroll|rollhasadv|rollhasdisadv';
+export const FIFTH: Record<string, [label: string, ...needs: string[]]> = {
+  title: [''],
+  subheader: [''],
+  subheaderright: ['', 'subheader'],
+  subheader2: [''],
+  subheaderright2: ['', 'subheader2'],
+  character_name: ['', 'emote'],
+  emote: [''],
+  attack: ['Attack'],
+  attackadv: ['Attack (adv)', 'attack'],
+  damage: ['Damage'],
+  critdamage: ['Crit', 'attack|attackadv'],
+  spellgainedfrom: ['Class', 'spellshowinfoblock'],
+  spellcomponents: ['Comp.', 'spellshowinfoblock'],
+  spellcasttime: ['Cast Time', 'spellshowinfoblock'],
+  spellduration: ['Duration', 'spellshowinfoblock'],
+  spelltarget: ['Target/AoE', 'spellshowinfoblock'],
+  spellrange: ['Range', 'spellshowinfoblock'],
+  spellattack: ['Attack', 'spellshowattack'],
+  spellattackadv: ['Attack (adv)', 'spellshowattack', 'spellshowattackadv'],
+  spellsavedc: ['Save DC', 'spellshowsavethrow'],
+  spellsavestat: ['Save', 'spellshowsavethrow'],
+  spellhealing: ['Healing', 'spellshowhealing'],
+  spelldamage: ['Damage', 'spellshowdamage'],
+  spellcritdamage: ['Crit', 'spellcancrit', 'spellshowattack', 'spellattack|spellattackadv'],
+  spelleffect: ['Effect', 'spellshoweffects'],
+  spellsavesuccess: ['Save success', 'spellshowsavethrow'],
+  spelldescription: ['Spell Description', 'spellshowdesc'],
+  spellhigherlevel: ['At Higher Levels', 'spellshowhigherlvl'],
+  ...Object.fromEntries(
+    ['strength', 'dexterity', 'constitution', 'intelligence', 'wisdom', 'charisma'].flatMap(
+      (stat): [string, [string, string]][] => {
+        const label = stat.slice(0, 3).toUpperCase();
+        return [
+          [`npc_${stat}`, [label, 'npccorestats']],
+          [`npc_${stat}_mod`, [`${label} mod`, 'npccorestats']],
+        ];
+      },
+    ),
+  ),
+  npc_damage_resistance: ['Dmg Resistance', 'npctraits'],
+  npc_damage_vulnerability: ['Dmg Vuln.', 'npctraits'],
+  npc_damage_immunity: ['Dmg Immunity', 'npctraits'],
+  npc_condition_immunity: ['Condition Immunity', 'npctraits'],
+  npc_traits: ['Other Traits', 'npctraits'],
+  npc_multiattack: ['Multi Attack', 'npcaction', 'npc_showmultiattack'],
+  npc_action_description: ['Desc.', 'npcaction'],
+  npc_action_effect: ['Effect', 'npcaction'],
+  freetextname: ['', 'freetext'],
+  freetext: [''],
+  rollname: ['', 'roll|simple'],
+  roll: [''],
+  rolladv: ['', 'roll'],
+  roll1: ['', 'simple', ROLL_TYPE],
+  roll2: ['', 'simple', 'showadvroll|rollhasadv|rollhasdisadv'],
+  weapondamage: ['Damage', 'simple'],
+  weaponcritdamage: ['Crit', 'simple', 'weapon', 'roll1|roll2', ROLL_TYPE],
+  math: ['Math', 'simple'],
+  ...Object.fromEntries(
+    [1, 2, 3, 4, 5].flatMap((n): [string, [string, ...string[]]][] => [
+      [`mattack${n}`, [`Attack${n}`, 'multiattack']],
+      [`mattack${n}adv`, [`Attack${n} (adv)`, 'multiattack', `mattack${n}`]],
+      [`mdamage${n}`, [`Damage${n}`, 'multiattack']],
+      [`mcritdamage${n}`, [`Crit${n}`, 'multiattack', `mattack${n}|mattack${n}adv`]],
+    ]),
+  ),
+};
+
+/** Fields that only switch parts of `5eDefault` on. */
+const FIFTH_SWITCH =
+  /^(weapon|spell|ability|save|deathsave|simple|noadvroll|showadvroll|rollhas(dis)?adv|spellshow\w+|spellcancrit|showclassactions|outputall|debug|multiattack|npc(corestats|traits|action|_showmultiattack))$/;
+
+/** Where `5eDefault` puts a field, given all the fields that are set. */
+export function fifthPlace(
+  key: string,
+  set: ReadonlySet<string>,
+): 'card' | 'other' | 'switch' | { hidden: string } {
+  if (FIFTH_SWITCH.test(key)) return 'switch';
+  const slot = Object.hasOwn(FIFTH, key) ? FIFTH[key] : undefined;
+  if (!slot) {
+    if (set.has('showclassactions') || set.has('outputall')) return 'other';
+    return { hidden: 'not a 5eDefault field' };
+  }
+  const missing = slot.slice(1).filter((need) => !need.split('|').some((k) => set.has(k)));
+  return missing.length
+    ? { hidden: `needs ${missing.map((m) => m.replaceAll('|', ' or ')).join(' and ')}` }
+    : 'card';
+}
+
 export type FlowKind =
   | 'macro'
   | 'extends'

@@ -1,5 +1,12 @@
 import { expect, it } from 'vitest';
-import { flowTree, macroFields, MAX_NODES, preview, type FlowNode } from '../../src/web/model';
+import {
+  fifthPlace,
+  flowTree,
+  macroFields,
+  MAX_NODES,
+  preview,
+  type FlowNode,
+} from '../../src/web/model';
 import { parse } from '../../src/web/yaml-edit';
 
 const doc = parse(`vars: { who: Bron, self: '\${self}!' }
@@ -44,6 +51,27 @@ it('draws every step, and points inherited ones at the macro that holds them', (
     expect(n.path.slice(0, 2)).toEqual(['macros', 'base']);
   }
   expect(() => flowTree(doc, 'huge')).toThrow(/more than/);
+});
+
+it('places 5eDefault fields by the switches that are set', () => {
+  const place = (key: string, ...set: string[]) => fifthPlace(key, new Set([key, ...set]));
+  expect(place('title')).toBe('card');
+  expect(place('spellshowdesc')).toBe('switch');
+  expect(place('roll2', 'simple', 'noadvroll')).toEqual({
+    hidden: 'needs showadvroll or rollhasadv or rollhasdisadv',
+  });
+  expect(place('roll2', 'simple', 'rollhasadv')).toBe('card');
+  expect(place('weaponcritdamage')).toEqual({
+    hidden:
+      'needs simple and weapon and roll1 or roll2 and noadvroll or showadvroll or rollhasadv or rollhasdisadv',
+  });
+  expect(place('npc_wisdom_mod', 'npccorestats')).toBe('card');
+  expect(place('npc_multiattack', 'npcaction')).toEqual({ hidden: 'needs npc_showmultiattack' });
+  expect(place('mcritdamage5', 'multiattack', 'mattack4')).toEqual({
+    hidden: 'needs mattack5 or mattack5adv',
+  });
+  expect(place('Damage')).toEqual({ hidden: 'not a 5eDefault field' });
+  expect(place('Damage', 'showclassactions')).toBe('other');
 });
 
 it('previews vars, leaves unknown names, and stops on a cycle', () => {

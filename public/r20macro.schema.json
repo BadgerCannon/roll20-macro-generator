@@ -222,7 +222,7 @@
             "description": "Chat command prefix (kb: chat-commands.md), e.g. `emote` or `{ whisper: gm }`."
           },
           "template": {
-            "description": "Roll template name, e.g. `default`, `5eDefault`.",
+            "description": "Roll template name, e.g. `default`, or `5eDefault` for the D&D 5E (Community Contributed) sheet.",
             "type": "string"
           },
           "noerror": {
@@ -280,11 +280,11 @@
         },
         "subheaderright": {
           "$ref": "#/$defs/FieldValue",
-          "description": "5eDefault: right-aligned subheader (e.g. \"Evocation Level 3\")."
+          "description": "5eDefault: text after the subheader, on the same line (e.g. \"Evocation Level 3\"). Needs subheader."
         },
         "character_name": {
           "$ref": "#/$defs/FieldValue",
-          "description": "5eDefault: character name."
+          "description": "5eDefault: character name. Shown only with emote."
         },
         "freetext": {
           "$ref": "#/$defs/FieldValue",
@@ -300,7 +300,7 @@
         },
         "simple": {
           "$ref": "#/$defs/FieldValue",
-          "description": "5eDefault: set to 1 for the simple attack layout."
+          "description": "5eDefault: set to 1 to show the attack roll and weapon damage."
         },
         "rollname": {
           "$ref": "#/$defs/FieldValue",
@@ -308,7 +308,7 @@
         },
         "roll1": {
           "$ref": "#/$defs/FieldValue",
-          "description": "5eDefault: first attack roll."
+          "description": "5eDefault: first attack roll. Needs simple and showadvroll (or noadvroll)."
         },
         "roll2": {
           "$ref": "#/$defs/FieldValue",
@@ -320,7 +320,7 @@
         },
         "weapondamage": {
           "$ref": "#/$defs/FieldValue",
-          "description": "5eDefault: damage roll."
+          "description": "5eDefault: damage roll. Needs simple."
         },
         "weaponcritdamage": {
           "$ref": "#/$defs/FieldValue",

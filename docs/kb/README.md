@@ -24,6 +24,9 @@ examples.
 - Roll20 Wiki, _Macros/Pathfinder Examples_ — <https://wiki.roll20.net/Macros/Pathfinder_Examples>
 - Roll20 Wiki, _Roll Query/Nested_, _Order of Operations_, _HTML Entities_, _Chat Menus_
   (linked from the pages above)
+- Roll20/roll20-character-sheets, `DnD_5e` — source of the D&D 5E (Community Contributed) sheet,
+  which the example macros target (MIT) —
+  <https://github.com/Roll20/roll20-character-sheets/tree/master/DnD_5e>
 - anduh/rmacro — VS Code syntax support for Roll20 macros (MIT) — <https://github.com/anduh/rmacro>
 - The user's handcrafted macros in [`Handcrafted_macros/`](../../Handcrafted_macros)
 

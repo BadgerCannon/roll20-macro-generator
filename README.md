@@ -15,6 +15,22 @@ The generator does the fiddly parts for you:
 
 The knowledge behind these rules is in [`docs/kb/`](docs/kb/README.md).
 
+## Character sheet
+
+The example macros are for games that use the **D&D 5E (Community Contributed)** character sheet
+([source](https://github.com/Roll20/roll20-character-sheets/tree/master/DnD_5e)).
+That sheet supplies the `5eDefault` template and names such as `wisdom_mod` and `meleetohit2`. It is
+not the "D&D 5E by Roll20" sheet, which has other templates and
+attributes.
+
+Some examples also use attributes that the sheet does not have. Add them to the character, or change
+the names in the YAML: `initiative_bonus` (basics), `<ability>_attack_roll_bonus` and
+`spell_save_dc` (cantrips), `wis_attack_roll_bonus` and `wis_attack_dmg_bonus` (guiding-bolt), and
+`DC` (bron-wildtable).
+
+The generator itself works with any sheet. For another sheet, change `template`, the field names and
+the attribute names. The `default` template works in every game.
+
 ## Quick example
 
 ```yaml
@@ -29,6 +45,9 @@ macros:
       title: Guiding Bolt
       subheader: ${char}
       weapon: 1
+      simple: 1
+      noadvroll: 1
+      rollname: Attack
       roll1: '[[1d20 + @{wis_attack_roll_bonus}]]'
     choose:
       prompt: Cast at level
@@ -41,7 +60,7 @@ macros:
 Output (first two of nine options shown):
 
 ```
-&{template:5eDefault} {{title=Guiding Bolt}} {{subheader=Alveriel}} {{weapon=1}} {{roll1=[[1d20 + @{wis_attack_roll_bonus}]]}} ?{Cast at level
+&{template:5eDefault} {{title=Guiding Bolt}} {{subheader=Alveriel}} {{weapon=1}} {{simple=1}} {{noadvroll=1}} {{rollname=Attack}} {{roll1=[[1d20 + @{wis_attack_roll_bonus}]]}} ?{Cast at level
 |1,{{subheaderright=Evocation Level 1&#125;&#125; {{weapondamage=[[ [[1+3]]d6 ]] Radiant damage&#125;&#125;
 |2,{{subheaderright=Evocation Level 2&#125;&#125; {{weapondamage=[[ [[2+3]]d6 ]] Radiant damage&#125;&#125;
 …
@@ -109,7 +128,7 @@ A file has optional `vars` and a map of `macros`. Every string may use `${expr}`
 | `queries` | Named roll queries, used as `${name}`. A string is a free-text prompt; an object has `prompt`, `default`, `options` (list, `{label, value}` items, or a `label: value` map). |
 | `rolls` | Named inline rolls. The first `${name}` rolls `[[…]]`; later uses show `$[[n]]`. |
 | `chat` | Prefix: `roll`, `emote`, `gmroll`, `desc`, `ooc`, `{whisper: gm}`, `{as: Name}`, `{emas: Name}`, `{api: command}`. |
-| `template` | Roll template name, e.g. `default`, `5eDefault`. |
+| `template` | Roll template name, e.g. `default` (any game) or `5eDefault` ([Community Contributed 5E sheet](#character-sheet) only). |
 | `noerror` | `true` adds `&{noerror}`. |
 | `fields` | Template fields in order, rendered as `{{key=value}}`. A value may also be `{choose: …}`, `{button: …}` or `{buttons: […]}`. |
 | `text` | Text placed after the fields. |

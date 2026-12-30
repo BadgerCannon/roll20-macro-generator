@@ -462,16 +462,87 @@ button.primary {
   color: var(--accent-text);
   font-weight: 600;
 }
-.r20-card.fifth .r20-title {
-  background: none;
-  color: var(--error);
-  font-size: 1.15rem;
+/* 5eDefault is a white card in every Roll20 theme. */
+.r20-card.fifth {
+  color-scheme: light;
+  --surface: #fff;
+  --surface-2: #e9edee;
+  --text: #222;
+  --muted: #5f5f5f;
+  --border: #bbb;
+  --accent: #5c5c5c;
+  --accent-text: #fff;
+  --info: #3b5ba5;
+  --error: #b3261e;
+  background: var(--surface);
+  border-color: #000;
+  color: var(--text);
 }
-.r20-sub {
-  padding-bottom: 0.25rem;
-  border-bottom: 2px solid var(--error);
-  color: var(--muted);
-  font-style: italic;
+.fifth .r20-title {
+  background: linear-gradient(rgb(255 255 255 / 20%), transparent) var(--accent);
+  font-weight: 400;
+}
+.fifth .r20-title.weapon {
+  --accent: #2c5d28;
+}
+.fifth .r20-title.spell {
+  --accent: #45285d;
+}
+.fifth .r20-title.ability {
+  --accent: #28595d;
+}
+.fifth .r20-title.save {
+  --accent: #5d2828;
+}
+.fifth .r20-title.deathsave {
+  --accent: #240f0f;
+}
+.head-line {
+  display: flex;
+  flex-wrap: wrap;
+}
+.head-line > .slot {
+  flex: 1 1 12rem;
+}
+#visual .head-line .value {
+  text-align: center;
+}
+.head-line:first-child .value {
+  font-size: 1.25rem;
+}
+.key > b {
+  display: block;
+  font:
+    700 0.85rem/1.4 Arial,
+    Helvetica,
+    sans-serif;
+}
+.info-block {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.info-block > .slot {
+  border: dotted #000;
+  border-width: 0 0 1px;
+}
+.info-block > .slot:nth-child(odd) {
+  border-right-width: 1px;
+}
+.info-block .key {
+  text-align: center;
+}
+#visual .info-block .value {
+  text-align: center;
+}
+.roll-line {
+  display: grid;
+  grid-template-columns: 5fr 7fr;
+}
+.roll-values {
+  grid-column: 2;
+}
+.roll-name .value {
+  font-weight: 700;
 }
 .row,
 .slot {

@@ -11,6 +11,8 @@ import {
   type FieldEntry,
   type FlowKind,
   type FlowNode,
+  FIFTH,
+  fifthPlace,
 } from './model';
 import {
   add,
@@ -52,11 +54,12 @@ const KIND: Record<FlowKind, string> = {
   button: 'Button',
 };
 
-/** Where fields sit on the card (kb: roll-templates.md). Other fields become labelled rows. */
-const TITLE = ['title', 'name'];
-const SUBTITLE = ['subheader', 'subheader2', 'subheaderright'];
-const PROSE = ['freetextname', 'freetext', 'spelldescription'];
-const SETTING = /^(weapon|simple|showadvroll|spell|spellshow\w+)$/;
+/** Header fields of `5eDefault`, line by line. */
+const HEAD = [['title'], ['subheader', 'subheaderright'], ['subheader2', 'subheaderright2']];
+/** Header colors of `5eDefault`; the first one that is set wins. */
+const HEAD_COLOR = ['deathsave', 'save', 'ability', 'spell', 'weapon'];
+const ROLL = ['rollname', 'roll', 'rolladv', 'roll1', 'roll2'];
+const PROSE = /^(character_name|emote|freetext(name)?|spell(effect|description|higherlevel))$/;
 
 const editId = (path: Path) => `edit:${JSON.stringify(path)}`;
 const showId = (path: Path) => `show:${JSON.stringify(path)}`;
@@ -371,17 +374,7 @@ export function createVisual(root: HTMLElement, host: Host) {
       ...mine.map((e) => ({ e, lock: false, pick: false })),
       ...picked.map((e) => ({ e, lock: !!chooseFrom, pick: true })),
     ];
-    const has = (keys: string[]) => (x: (typeof all)[number]) => keys.includes(x.e.key);
-    const titleKey = TITLE.find((k) => all.some(has([k])));
     const known = full.template === '5eDefault';
-    const slots = [titleKey ?? '', ...(known ? [...SUBTITLE, ...PROSE] : [])];
-    const line = (keys: string[], className: string) =>
-      keys
-        .flatMap((k) => all.filter(has([k])))
-        .map((x) => fieldRow(x.e, className, x.lock, x.pick));
-    const rest = all.filter((x) => !slots.includes(x.e.key));
-    const isSetting = (x: (typeof all)[number]) => known && SETTING.test(x.e.key);
-    const settings = rest.filter(isSetting);
 
     const out = el('div', { className: 'card-view' }, knownFields());
     if (m.extends) {
@@ -396,26 +389,7 @@ export function createVisual(root: HTMLElement, host: Host) {
       out.append(chat);
     }
     if (full.template || all.length) {
-      const rows = rest.filter((x) => !isSetting(x));
-      out.append(
-        el(
-          'section',
-          { className: `r20-card ${known ? 'fifth' : ''}`, ariaLabel: `Card for ${macro}` },
-          el('div', { className: 'r20-title' }, ...line([titleKey ?? ''], 'slot')),
-          ...(known ? [el('div', { className: 'r20-sub' }, ...line(SUBTITLE, 'slot'))] : []),
-          ...rows.map((x) => fieldRow(x.e, 'row', x.lock, x.pick)),
-          ...(known ? line(PROSE, 'slot prose') : []),
-        ),
-      );
-      if (settings.length)
-        out.append(
-          el(
-            'section',
-            { className: 'settings', ariaLabel: 'Card settings' },
-            el('h3', {}, 'Card settings'),
-            ...settings.map((x) => fieldRow(x.e, 'row', x.lock, x.pick)),
-          ),
-        );
+      out.append(...(known ? fifthCard(all) : [plainCard(all)]));
       out.append(addField(base, mine));
     }
     const message = (key: 'text' | 'body') => {
@@ -447,6 +421,99 @@ export function createVisual(root: HTMLElement, host: Host) {
     return out;
   }
 
+  type Row = { e: FieldEntry; lock: boolean; pick: boolean };
+  const rowOf = (x: Row, className: string, title?: string) =>
+    fieldRow(x.e, className, x.lock, x.pick, title);
+
+  function plainCard(all: Row[]): HTMLElement {
+    const titleKey = ['title', 'name'].find((k) => all.some((x) => x.e.key === k));
+    const inTitle = (x: Row) => x.e.key === titleKey;
+    return el(
+      'section',
+      { className: 'r20-card', ariaLabel: `Card for ${macro}` },
+      el('div', { className: 'r20-title' }, ...all.filter(inTitle).map((x) => rowOf(x, 'slot'))),
+      ...all.filter((x) => !inTitle(x)).map((x) => rowOf(x, 'row')),
+    );
+  }
+
+  /** kb: roll-templates.md "5eDefault layout" */
+  function fifthCard(all: Row[]): HTMLElement[] {
+    const set = new Set(
+      all.filter(({ e }) => e.value !== null && e.value !== '').map(({ e }) => e.key),
+    );
+    const at = (x: Row) => fifthPlace(x.e.key, set);
+    const onCard = (keys: string[]) =>
+      keys.flatMap((k) => all.filter((x) => x.e.key === k && at(x) === 'card'));
+    const slots = (keys: string[]) => onCard(keys).map((x) => rowOf(x, 'slot'));
+    const group = (className: string, children: HTMLElement[]) =>
+      children.length ? [el('div', { className }, ...children)] : [];
+
+    const color = HEAD_COLOR.find((k) => set.has(k)) ?? '';
+    const parts: HTMLElement[] = [
+      el(
+        'div',
+        { className: `r20-title ${color}` },
+        ...HEAD.flatMap((keys) => group('head-line', slots(keys))),
+      ),
+    ];
+    /** The switch of the two-column block that a field belongs to. */
+    const block = (k: string) =>
+      ['spellshowinfoblock', 'npccorestats'].find((b) => FIFTH[k]!.includes(b));
+    const drawn = new Set<string>();
+    for (const key of Object.keys(FIFTH)) {
+      if (HEAD.flat().includes(key)) continue;
+      const b = block(key);
+      if (b) {
+        if (!drawn.has(b))
+          parts.push(
+            ...group(
+              'info-block',
+              onCard(Object.keys(FIFTH).filter((k) => block(k) === b)).map((x) =>
+                rowOf(x, 'slot prose', FIFTH[x.e.key]![0]),
+              ),
+            ),
+          );
+        drawn.add(b);
+      } else if (ROLL.includes(key)) {
+        if (key === 'rollname')
+          parts.push(
+            ...group('roll-line', [
+              ...group('roll-name', slots(['rollname'])),
+              ...group('roll-values', slots(ROLL.slice(1))),
+            ]),
+          );
+      } else
+        parts.push(
+          ...onCard([key]).map((x) =>
+            rowOf(x, PROSE.test(key) ? 'slot prose' : 'row', FIFTH[key]![0]),
+          ),
+        );
+    }
+    parts.push(...all.filter((x) => at(x) === 'other').map((x) => rowOf(x, 'row')));
+
+    const extra = (title: string, rows: HTMLElement[]) =>
+      rows.length
+        ? [el('section', { className: 'settings', ariaLabel: title }, el('h3', {}, title), ...rows)]
+        : [];
+    return [
+      el('section', { className: 'r20-card fifth', ariaLabel: `Card for ${macro}` }, ...parts),
+      ...extra(
+        'Not shown in Roll20',
+        all.flatMap((x) => {
+          const place = at(x);
+          if (typeof place === 'string') return [];
+          const row = rowOf(x, 'row');
+          row.firstElementChild!.append(badge(place.hidden));
+          return [row];
+        }),
+      ),
+      ...extra(
+        'Card settings',
+        all.filter((x) => at(x) === 'switch').map((x) => rowOf(x, 'row')),
+      ),
+    ];
+  }
+
   const badge = (text: string) => el('span', { className: 'badge' }, text);
 
   /** Shows a value as chat would; activating it opens the raw text. */
@@ -471,11 +538,18 @@ export function createVisual(root: HTMLElement, host: Host) {
     return b;
   }
 
-  function fieldRow(e: FieldEntry, className: string, lock: boolean, pick: boolean): HTMLElement {
+  function fieldRow(
+    e: FieldEntry,
+    className: string,
+    lock: boolean,
+    pick: boolean,
+    title = '',
+  ): HTMLElement {
     const { key, value, path, own, from } = e;
     const row = el('div', { className: `${className}${pick ? ' picked' : ''}` });
     row.dataset.field = key;
     const label = el('span', { className: 'key' }, keyLabel(e, lock));
+    if (title) label.prepend(el('b', {}, title), ' ');
     if (from) label.append(badge(own ? `overrides ${from}` : `from ${from}`));
     row.append(label);
     if (value === null) row.append(el('span', { className: 'value removed' }, 'Removed'));

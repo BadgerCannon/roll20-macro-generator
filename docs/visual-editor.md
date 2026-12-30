@@ -84,8 +84,11 @@ An edit that breaks the schema is refused, and the YAML keeps the last valid val
 
 ## Known limits
 
-- The card is an approximation. `5eDefault` has a rough layout, and every other template gets a
-  title and rows. It does not roll dice or work out `${level + 3}`.
+- `5eDefault` follows the order, labels, switches and colors of the D&D 5E (Community Contributed)
+  sheet ([layout](kb/roll-templates.md#5edefault-layout)).
+  Fields that Roll20 will not show are listed below the card with the reason. Every other template
+  gets a title and rows.
+- The card does not roll dice or work out `${level + 3}`. It always shows critical hit rows.
 - The card shows the loop template, not each loop value.
 - These parts are for YAML only: `vars`, `rolls`, `chat`, lists of query answers, lists of loop
   values, whole macros, new `choose` blocks, new overrides, separators and buttons.
@@ -97,7 +100,7 @@ An edit that breaks the schema is refused, and the YAML keeps the last valid val
 
 ## Next steps
 
-1. Try the views with real macros, and compare the card with Roll20 chat.
+1. Try the views with real macros.
 2. Add `vars`, `rolls` and lists of query answers to Flow.
 3. Add new `choose` blocks, separators, overrides and buttons.
 4. Let the card show one loop value, with its override applied.

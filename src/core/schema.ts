@@ -25,17 +25,18 @@ export const KNOWN_FIELDS: Record<string, string> = {
   title: '5eDefault: card title.',
   subheader: '5eDefault: line under the title (often the character name).',
   subheader2: '5eDefault: second subheader line.',
-  subheaderright: '5eDefault: right-aligned subheader (e.g. "Evocation Level 3").',
-  character_name: '5eDefault: character name.',
+  subheaderright:
+    '5eDefault: text after the subheader, on the same line (e.g. "Evocation Level 3"). Needs subheader.',
+  character_name: '5eDefault: character name. Shown only with emote.',
   freetext: '5eDefault: free text block.',
   freetextname: '5eDefault: heading for the free text block.',
   weapon: '5eDefault: set to 1 for a weapon/attack card.',
-  simple: '5eDefault: set to 1 for the simple attack layout.',
+  simple: '5eDefault: set to 1 to show the attack roll and weapon damage.',
   rollname: '5eDefault: label for the attack roll.',
-  roll1: '5eDefault: first attack roll.',
+  roll1: '5eDefault: first attack roll. Needs simple and showadvroll (or noadvroll).',
   roll2: '5eDefault: second attack roll (advantage/disadvantage).',
   showadvroll: '5eDefault: set to 1 to show roll2.',
-  weapondamage: '5eDefault: damage roll.',
+  weapondamage: '5eDefault: damage roll. Needs simple.',
   weaponcritdamage: '5eDefault: extra critical damage.',
   spell: '5eDefault: set to 1 for a spell card.',
   spellshowinfoblock: '5eDefault: set to 1 to show the spell info block.',
@@ -286,7 +287,12 @@ export const Macro = z
       .optional()
       .describe('Named inline rolls. First `${name}` rolls `[[…]]`; later uses show `$[[n]]`.'),
     chat: Chat.optional(),
-    template: z.string().optional().describe('Roll template name, e.g. `default`, `5eDefault`.'),
+    template: z
+      .string()
+      .optional()
+      .describe(
+        'Roll template name, e.g. `default`, or `5eDefault` for the D&D 5E (Community Contributed) sheet.',
+      ),
     noerror: z
       .boolean()
       .optional()
