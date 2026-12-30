@@ -76,7 +76,7 @@ macros:
     body: hits with [[\${level}+2]] missiles. Total [[\${dart} * \${level}]]. Each does \${dart}.
 `),
     ).toBe(
-      '/em hits with [[?{Level cast at|1|2|3}+2]] missiles. Total [[[[1d4+1]] * ?{Level cast at|1|2|3}]]. Each does $[[0]].',
+      '/em hits with [[?{Level cast at|1|2|3}+2]] missiles. Total [[[[1d4+1]] * ?{Level cast at|1|2|3}]]. Each does $[[1]].',
     );
   });
 
