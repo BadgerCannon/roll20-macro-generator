@@ -227,6 +227,10 @@ export function flowTree(doc: Document, name: string): FlowNode {
       return value.buttons.map((b, i) => buttonNode(b, [...at, 'buttons', i], owner));
     });
 
+  /** The generator ignores the fields of an option that has a `value`. */
+  const patchNodes = (o: OptionPatch, path: Path, from?: string) =>
+    o.value === undefined ? fieldNodes(optionFields(o.fields, path), from) : [];
+
   const loopNode = (l: Partial<Choose>, path: Path, from?: string) => {
     const overrides = Object.entries(l.overrides ?? {}).map(([k, o]) => {
       const at = [...path, 'overrides', k];
@@ -236,7 +240,7 @@ export function flowTree(doc: Document, name: string): FlowNode {
         `When ${k}`,
         summary(o),
         from,
-        fieldNodes(optionFields(o.fields, at), from),
+        l.value === undefined ? patchNodes(o, at, from) : [],
       );
     });
     const [variable, spec] = Object.entries(l.for ?? {})[0] ?? ['?', ''];
@@ -246,7 +250,7 @@ export function flowTree(doc: Document, name: string): FlowNode {
       String(l.label ?? `\${${variable}}`),
       `${variable}: ${Array.isArray(spec) ? spec.join(', ') : spec}`,
       from,
-      [...fieldNodes(optionFields(l.fields, path), from), ...overrides],
+      [...patchNodes(l, path, from), ...overrides],
     );
   };
 
@@ -254,14 +258,7 @@ export function flowTree(doc: Document, name: string): FlowNode {
     if ('separator' in o)
       return node('separator', path, o.separator === true ? '———' : o.separator, '', from);
     if ('for' in o) return loopNode(o, path, from);
-    return node(
-      'option',
-      path,
-      String(o.label),
-      summary(o),
-      from,
-      fieldNodes(optionFields(o.fields, path), from),
-    );
+    return node('option', path, String(o.label), summary(o), from, patchNodes(o, path, from));
   };
 
   function chooseNode(c: Choose, path: Path, from?: string, field?: string): FlowNode {
@@ -279,9 +276,10 @@ export function flowTree(doc: Document, name: string): FlowNode {
     );
   }
   for (const [key, q] of Object.entries(macro.queries ?? {})) {
-    const from = own(doc.macros[name]!.queries, key)
-      ? undefined
-      : ancestorWith(doc, name, (m) => own(m.queries, key) !== undefined);
+    const from =
+      own(doc.macros[name]!.queries, key) !== undefined
+        ? undefined
+        : ancestorWith(doc, name, (m) => own(m.queries, key) !== undefined);
     children.push(
       node(
         'query',

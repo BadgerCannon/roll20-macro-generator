@@ -25,6 +25,20 @@ macros:
   child:
     extends: base
     fields: { title: null, sub: Mine, extra: 1 }
+  valued:
+    extends: base
+    queries: { bonus: '' }
+    choose:
+      prompt: P
+      options:
+        - { label: A, value: 1, fields: &menu { menu: { buttons: [{ label: Go, macro: x }] } } }
+        - for: { n: [1, 2] }
+          fields: *menu
+          overrides: { 1: { value: 0, fields: *menu }, 2: { fields: *menu } }
+        - for: { m: [1] }
+          value: ''
+          fields: *menu
+          overrides: { 1: { fields: *menu } }
   huge:
     choose: { prompt: P, options: [${'{ label: x }, '.repeat(MAX_NODES)}] }
 `).doc!;
@@ -38,9 +52,10 @@ it('lists fields with where they come from', () => {
   ]);
 });
 
+const outline = (n: FlowNode): string =>
+  `${n.kind}:${n.title}${n.children.length ? `(${n.children.map(outline).join(' ')})` : ''}`;
+
 it('draws every step, and points inherited ones at the macro that holds them', () => {
-  const outline = (n: FlowNode): string =>
-    `${n.kind}:${n.title}${n.children.length ? `(${n.children.map(outline).join(' ')})` : ''}`;
   const steps =
     'query:Bonus button:Go choose:P(option:A(choose:Q(option:B)) separator:——— loop:${n}(override:When 2))';
   expect(outline(flowTree(doc, 'base'))).toBe(`macro:base(${steps})`);
@@ -51,6 +66,18 @@ it('draws every step, and points inherited ones at the macro that holds them', (
     expect(n.path.slice(0, 2)).toEqual(['macros', 'base']);
   }
   expect(() => flowTree(doc, 'huge')).toThrow(/more than/);
+});
+
+it('leaves out fields that the generator ignores because of a value', () => {
+  expect(outline(flowTree(doc, 'valued').children.at(-1)!)).toBe(
+    'choose:P(option:A loop:${n}(button:Go override:When 1 override:When 2(button:Go)) loop:${m}(override:When 1))',
+  );
+});
+
+it('keeps an empty query override in the child', () => {
+  const query = flowTree(doc, 'valued').children.find((n) => n.kind === 'query')!;
+  expect(query).toMatchObject({ title: '', path: ['macros', 'valued', 'queries', 'bonus'] });
+  expect(query.from).toBeUndefined();
 });
 
 it('places 5eDefault fields by the switches that are set', () => {
