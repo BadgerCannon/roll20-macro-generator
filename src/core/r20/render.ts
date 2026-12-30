@@ -122,13 +122,13 @@ export function assignRollIndices(nodes: Node[]): {
     byMessage.set(r.message, list);
   }
   for (const list of byMessage.values()) {
-    const known = numbered(list);
-    const rest = list.filter((r) => !known.includes(r));
+    const known = new Set(numbered(list));
+    const rest = list.filter((r) => !known.has(r));
     [...known, ...rest].forEach((r, i) => {
       if (r.node.name !== undefined) {
         index.set(r.node.name, i);
         nameMessage.set(r.node.name, r.message);
-        if (i >= known.length) uncertain.add(r.node.name);
+        if (i >= known.size) uncertain.add(r.node.name);
       }
     });
   }
