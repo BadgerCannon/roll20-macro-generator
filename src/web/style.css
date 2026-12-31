@@ -462,6 +462,13 @@ button.primary {
   color: var(--accent-text);
   font-weight: 600;
 }
+.r20-title .badge {
+  border-color: currentcolor;
+  color: inherit;
+}
+.r20-title :focus-visible {
+  outline-color: var(--accent-text);
+}
 /* 5eDefault is a white card in every Roll20 theme. */
 .r20-card.fifth {
   color-scheme: light;

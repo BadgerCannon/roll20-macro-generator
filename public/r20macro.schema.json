@@ -308,7 +308,7 @@
         },
         "roll1": {
           "$ref": "#/$defs/FieldValue",
-          "description": "5eDefault: first attack roll. Needs simple and showadvroll (or noadvroll)."
+          "description": "5eDefault: first attack roll. Needs simple and one of noadvroll, showadvroll, rollhasadv, rollhasdisadv."
         },
         "roll2": {
           "$ref": "#/$defs/FieldValue",

@@ -98,7 +98,19 @@ it('places 5eDefault fields by the switches that are set', () => {
     hidden: 'needs mattack5 or mattack5adv',
   });
   expect(place('Damage')).toEqual({ hidden: 'not a 5eDefault field' });
+  expect(place('spellshowdescc')).toEqual({ hidden: 'not a 5eDefault field' });
+});
+
+it('places 5eDefault fields that a catch-all switch prints as rows', () => {
+  const place = (key: string, ...set: string[]) => fifthPlace(key, new Set([key, ...set]));
   expect(place('Damage', 'showclassactions')).toBe('other');
+  expect(place('npc_traits', 'showclassactions')).toBe('other');
+  expect(place('character_name', 'showclassactions')).toEqual({ hidden: 'needs emote' });
+  expect(place('character_name', 'outputall')).toBe('other');
+  expect(place('simple', 'outputall')).toBe('other');
+  expect(place('weapon', 'outputall')).toBe('switch');
+  expect(place('subheaderright', 'outputall')).toEqual({ hidden: 'needs subheader' });
+  expect(place('damage', 'outputall')).toBe('card');
 });
 
 it('previews vars, leaves unknown names, and stops on a cycle', () => {

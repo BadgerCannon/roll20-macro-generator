@@ -389,7 +389,7 @@ export function createVisual(root: HTMLElement, host: Host) {
       out.append(chat);
     }
     if (full.template || all.length) {
-      out.append(...(known ? fifthCard(all) : [plainCard(all)]));
+      out.append(...(known ? fifthCard(all) : [plainCard(all, full.template)]));
       out.append(addField(base, mine));
     }
     const message = (key: 'text' | 'body') => {
@@ -434,8 +434,9 @@ export function createVisual(root: HTMLElement, host: Host) {
   const rowOf = (x: Row, className: string, title?: string) =>
     fieldRow(x.e, className, x.lock, x.pick, title);
 
-  function plainCard(all: Row[]): HTMLElement {
-    const titleKey = ['title', 'name'].find((k) => all.some((x) => x.e.key === k));
+  function plainCard(all: Row[], template?: string): HTMLElement {
+    const titles = template === 'default' ? ['name'] : ['title', 'name'];
+    const titleKey = titles.find((k) => all.some((x) => x.e.key === k));
     const inTitle = (x: Row) => x.e.key === titleKey;
     return el(
       'section',
@@ -447,9 +448,10 @@ export function createVisual(root: HTMLElement, host: Host) {
 
   /** kb: roll-templates.md "5eDefault layout" */
   function fifthCard(all: Row[]): HTMLElement[] {
-    const set = new Set(
-      all.filter(({ e }) => e.value !== null && e.value !== '').map(({ e }) => e.key),
-    );
+    const full = resolveMacro(p.doc, macro);
+    const isSet = ({ value }: FieldEntry) =>
+      typeof value === 'object' ? value !== null : preview(p.doc, full, String(value)) !== '';
+    const set = new Set(all.filter(({ e }) => isSet(e)).map(({ e }) => e.key));
     const at = (x: Row) => fifthPlace(x.e.key, set);
     const onCard = (keys: string[]) =>
       keys.flatMap((k) => all.filter((x) => x.e.key === k && at(x) === 'card'));
@@ -615,8 +617,14 @@ export function createVisual(root: HTMLElement, host: Host) {
       notice.textContent = r.ok ? '' : r.reason;
       if (!r.ok) return;
       apply(r.parsed, false);
+      const before = JSON.stringify(path).slice(0, -1);
       // The click that ends the edit may land on this row, whose handlers hold this same array.
       path[path.length - 1] = name;
+      const after = JSON.stringify(path).slice(0, -1);
+      // A redraw finds the focused control by its id.
+      const row = input.closest('[data-field]');
+      for (const n of row?.querySelectorAll<HTMLElement>('[data-id]') ?? [])
+        n.dataset.id = n.dataset.id!.replace(before, () => after);
     };
     input.addEventListener('keydown', (e) => {
       if (e.isComposing || (e.key !== 'Enter' && e.key !== 'Escape')) return;

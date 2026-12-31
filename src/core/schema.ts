@@ -33,7 +33,8 @@ export const KNOWN_FIELDS: Record<string, string> = {
   weapon: '5eDefault: set to 1 for a weapon/attack card.',
   simple: '5eDefault: set to 1 to show the attack roll and weapon damage.',
   rollname: '5eDefault: label for the attack roll.',
-  roll1: '5eDefault: first attack roll. Needs simple and showadvroll (or noadvroll).',
+  roll1:
+    '5eDefault: first attack roll. Needs simple and one of noadvroll, showadvroll, rollhasadv, rollhasdisadv.',
   roll2: '5eDefault: second attack roll (advantage/disadvantage).',
   showadvroll: '5eDefault: set to 1 to show roll2.',
   weapondamage: '5eDefault: damage roll. Needs simple.',

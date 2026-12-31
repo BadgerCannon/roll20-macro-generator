@@ -81,6 +81,15 @@ test('card edits go to the YAML and the output, and undo', async ({ page }) => {
   await expect(page.locator('.r20-title')).not.toContainText('Fire');
 });
 
+test('keyboard focus stays on a field that was renamed', async ({ page }) => {
+  await setDsl(page, SRC);
+  await view(page, 'Card');
+  await page.getByRole('button', { name: 'Rename Hit' }).click();
+  await page.getByRole('textbox', { name: 'New name for Hit' }).fill('Reach');
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: /^Edit Reach:/ })).toBeFocused();
+});
+
 test('card overrides and removes inherited fields in the child only', async ({ page }) => {
   await setDsl(page, SRC);
   await view(page, 'Card');
@@ -188,6 +197,33 @@ test('every example opens in both views, unchanged, without page overflow', asyn
     expect(await source(page)).toBe(before);
   }
   expect(errors).toEqual([]);
+});
+
+test('Card uses name as the title of the default template', async ({ page }) => {
+  await setDsl(
+    page,
+    'macros:\n  m:\n    template: default\n    fields: { title: Row, name: Header }\n',
+  );
+  await view(page, 'Card');
+  await expect(page.locator('.r20-title [data-field]')).toHaveCount(1);
+  await expect(page.locator('.r20-title [data-field="name"]')).toBeVisible();
+  await expect(page.locator('.row[data-field="title"]')).toBeVisible();
+});
+
+test('Card treats a switch as off when its variable is empty', async ({ page }) => {
+  await setDsl(
+    page,
+    `vars: { off: '' }
+macros:
+  m:
+    template: 5eDefault
+    fields: { simple: '\${off}', weapondamage: 1d6 }
+`,
+  );
+  await view(page, 'Card');
+  await expect(
+    page.getByRole('region', { name: 'Not shown in Roll20' }).locator('[data-field]'),
+  ).toContainText('needs simple');
 });
 
 test('Card draws the monster stat table and marks text that Roll20 drops', async ({ page }) => {

@@ -148,23 +148,35 @@ export const FIFTH: Record<string, [label: string, ...needs: string[]]> = {
 
 /** Fields that only switch parts of `5eDefault` on. */
 const FIFTH_SWITCH =
-  /^(weapon|spell|ability|save|deathsave|simple|noadvroll|showadvroll|rollhas(dis)?adv|spellshow\w+|spellcancrit|showclassactions|outputall|debug|multiattack|npc(corestats|traits|action|_showmultiattack))$/;
+  /^(weapon|spell|ability|save|deathsave|simple|noadvroll|showadvroll|rollhas(dis)?adv|spellshow(infoblock|attack|attackadv|savethrow|healing|damage|effects|desc|higherlvl)|spellcancrit|showclassactions|outputall|debug|multiattack|npc(corestats|traits|action|_showmultiattack))$/;
+
+/** Whether `outputall`, `showclassactions` or `debug` prints the field as a generic row. */
+function caught(key: string, set: ReadonlySet<string>): boolean {
+  if (set.has('debug')) return true;
+  if (
+    set.has('outputall') &&
+    !/^(outputall|title|subheader(right)?2?|emote|weapon|spell|ability|save|deathsave)$/.test(key)
+  )
+    return true;
+  return (
+    set.has('showclassactions') &&
+    (/^(npc|freetext|m(attack|(crit)?damage)[1-5]|multiattack$|outputall$)/.test(key) ||
+      !(Object.hasOwn(FIFTH, key) || FIFTH_SWITCH.test(key)))
+  );
+}
 
 /** Where `5eDefault` puts a field, given all the fields that are set. */
 export function fifthPlace(
   key: string,
   set: ReadonlySet<string>,
 ): 'card' | 'other' | 'switch' | { hidden: string } {
-  if (FIFTH_SWITCH.test(key)) return 'switch';
   const slot = Object.hasOwn(FIFTH, key) ? FIFTH[key] : undefined;
-  if (!slot) {
-    if (set.has('showclassactions') || set.has('outputall')) return 'other';
-    return { hidden: 'not a 5eDefault field' };
-  }
-  const missing = slot.slice(1).filter((need) => !need.split('|').some((k) => set.has(k)));
-  return missing.length
-    ? { hidden: `needs ${missing.map((m) => m.replaceAll('|', ' or ')).join(' and ')}` }
-    : 'card';
+  const missing = slot?.slice(1).filter((need) => !need.split('|').some((k) => set.has(k)));
+  if (missing?.length === 0) return 'card';
+  if (caught(key, set)) return 'other';
+  if (FIFTH_SWITCH.test(key)) return 'switch';
+  if (!missing) return { hidden: 'not a 5eDefault field' };
+  return { hidden: `needs ${missing.map((m) => m.replaceAll('|', ' or ')).join(' and ')}` };
 }
 
 export type FlowKind =

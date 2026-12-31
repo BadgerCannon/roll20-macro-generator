@@ -80,8 +80,18 @@ and the template ignores a field that it does not know. Most fields need a switc
 | `mcritdamage1` to `mcritdamage5` | `multiattack`, and only on a critical hit of the same attack |
 
 The header color comes from `weapon` (green), `spell` (purple), `ability` (teal), `save` (red) or
-`deathsave` (near black). It is gray without them. With `showclassactions`, unknown fields appear
-as rows.
+`deathsave` (near black). It is gray without them.
+
+Three switches print fields as generic rows, with the field name as the label:
+
+| Switch | Fields that it prints |
+| --- | --- |
+| `showclassactions` | unknown fields, and the `npc…`, `freetext`, `freetextname` and multi-attack fields |
+| `outputall` | all fields except `title`, the subheaders, `emote` and the header color switches |
+| `debug` | all fields. The template adds "(DEBUG)" to the label. |
+
+These rows are extra: a field that also has its own place on the card appears twice in Roll20. The
+Card view shows such a field once, in its own place.
 
 With `npccorestats`, the card has a Stat / Score / Mod table. The table always lists all six
 abilities, and the cells of missing fields are empty.
