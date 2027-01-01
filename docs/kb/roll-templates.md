@@ -50,12 +50,68 @@ current field and opens more; the final field is closed by a `} }}` after the qu
 When a query (or anything ending in `}`) closes right before a field's `}}`, write a space
 between them: `{{freetext=?{Rolled |1,…|8,…} }}` (Bron's wild table), not `…}}}`.
 
+## 5eDefault layout
+
+Source: `DnD_5e/DnD_5e.html` and `DnD_5e.css` in
+[Roll20/roll20-character-sheets](https://github.com/Roll20/roll20-character-sheets/tree/master/DnD_5e).
+
+The template prints a fixed set of fields in a fixed order. The order in the macro does not matter,
+and the template ignores a field that it does not know. Most fields need a switch field:
+
+| Fields | Shown when these are set |
+| --- | --- |
+| `title`, `subheader`, `subheader2`, `attack`, `damage`, `freetext`, `roll` | always |
+| `subheaderright`, `subheaderright2` | `subheader`, `subheader2`. They follow it on the same line after a bullet. |
+| `character_name` | `emote` |
+| `freetextname` | `freetext` |
+| `rollname` | `simple` or `roll` |
+| `roll1` | `simple`, and one of `noadvroll`, `showadvroll`, `rollhasadv`, `rollhasdisadv` |
+| `roll2` | `simple`, and one of `showadvroll`, `rollhasadv`, `rollhasdisadv` |
+| `weapondamage`, `math` | `simple` |
+| `weaponcritdamage` | the same as `roll1`, plus `weapon`, and only on a critical hit |
+| class, components, cast time, duration, target, range | `spellshowinfoblock` |
+| `spelldescription` | `spellshowdesc` |
+| `spellhealing` | `spellshowhealing`. The template adds "HP healed". |
+| `npc_strength`, `npc_strength_mod` and the other five abilities | `npccorestats` |
+| `npc_damage_resistance`, `npc_damage_vulnerability`, `npc_damage_immunity`, `npc_condition_immunity`, `npc_traits` | `npctraits` |
+| `npc_action_description`, `npc_action_effect` | `npcaction` |
+| `npc_multiattack` | `npcaction` and `npc_showmultiattack` |
+| `mattack1` to `mattack5`, `mdamage1` to `mdamage5` | `multiattack` |
+| `mcritdamage1` to `mcritdamage5` | `multiattack`, and only on a critical hit of the same attack |
+
+The header color comes from `weapon` (green), `spell` (purple), `ability` (teal), `save` (red) or
+`deathsave` (near black). It is gray without them.
+
+Three switches print fields as generic rows, with the field name as the label:
+
+| Switch | Fields that it prints |
+| --- | --- |
+| `showclassactions` | unknown fields, and the `npc…`, `freetext`, `freetextname` and multi-attack fields |
+| `outputall` | all fields except `title`, the subheaders, `emote` and the header color switches |
+| `debug` | all fields. The template adds "(DEBUG)" to the label. |
+
+These rows are extra: a field that also has its own place on the card appears twice in Roll20. The
+Card view shows such a field once, in its own place.
+
+With `npccorestats`, the card has a Stat / Score / Mod table. The table always lists all six
+abilities, and the cells of missing fields are empty.
+
+Roll20 does not show text that is outside the `{{…}}` fields of a `5eDefault` card. For example, a
+test attribute with the text `(spell cast)` after the fields did not appear. If the attribute holds
+complete `{{key=value}}` fields, they become part of the card.
+
+A test game with sheet version 1.1.4 confirmed the header colors of `weapon`, `spell` and a plain
+card on 30 December 2026. It also confirmed the spell, monster and multi-attack rows.
+
+The card background is always white, and the template sets no text color for the body. In the dark
+chat theme, the body text was white on white (seen in a test game on 30 December 2026).
+
 ## Known templates
 
 | Template | Sheet | Fields seen in sources |
 | --- | --- | --- |
 | `default` | any game | `name`, arbitrary `label=value` rows |
-| `5eDefault` | D&D 5E by Roll20 (user's games) | `title`, `subheader`, `subheader2`, `subheaderright`, `character_name`, `freetext`, `freetextname`, `weapon`, `simple`, `rollname`, `roll1`, `roll2`, `showadvroll`, `weapondamage`, `weaponcritdamage`, `spell`, `spellshowinfoblock`, `spellshowdesc`, `spellshowhealing`, `spellcasttime`, `spellduration`, `spelltarget`, `spellrange`, `spellgainedfrom`, `spellcomponents`, `spelldescription`, `spellhealing` |
+| `5eDefault` | D&D 5E (Community Contributed) (user's games) | `title`, `subheader`, `subheader2`, `subheaderright`, `character_name`, `freetext`, `freetextname`, `weapon`, `simple`, `rollname`, `roll1`, `roll2`, `showadvroll`, `weapondamage`, `weaponcritdamage`, `spell`, `spellshowinfoblock`, `spellshowdesc`, `spellshowhealing`, `spellcasttime`, `spellduration`, `spelltarget`, `spellrange`, `spellgainedfrom`, `spellcomponents`, `spelldescription`, `spellhealing` |
 | `pf_attack`, `pf_generic`, `pf_spell`, `pf_defense` | Pathfinder Community | `name`, `color`, `subtitle`, `name_link`, `attack`, `damage`, `crit_confirm`, `crit_damage`, `attack2…`, `description`, `dc`, `sr`, `range`, `duration`, `saving_throw`, `character_name` |
 | `pc` | Pathfinder by Roll20 | `type`, `name`, `attack`, `roll`, `rolldmg1`, `critconfirm`, … |
 | `npcaction`, `npcatk`, `simple`, `atkdmg`, `desc` | D&D 5E by Roll20 (legacy) | `rname`, `name`, `r1`, `r2`, `always`, `description`, `mod`, `charname` (rmacro snippets) |

@@ -113,3 +113,4 @@ dist
 .tern-port
 playwright-report
 test-results
+.claude/worktrees/

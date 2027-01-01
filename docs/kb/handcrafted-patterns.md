@@ -1,7 +1,8 @@
 # Handcrafted macro patterns
 
 Analysis of [`Handcrafted_macros/`](../../Handcrafted_macros). These are the macros the
-generator must reproduce. They all target the `5eDefault` roll template.
+generator must reproduce. They all target the `5eDefault` roll
+template of the D&D 5E (Community Contributed) sheet ([roll-templates.md](roll-templates.md)).
 
 ## Common shape
 
