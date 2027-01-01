@@ -75,6 +75,8 @@ export function createVisual(root: HTMLElement, host: Host) {
   let p: Loaded;
   let applying = false;
   let pointerDown = false;
+  /** A rename changed paths that the controls on screen still hold. */
+  let stale = false;
   let redrawCanvas = () => {};
 
   // -------------------------------------------------------------------------------------------
@@ -103,6 +105,17 @@ export function createVisual(root: HTMLElement, host: Host) {
     if (key === 'y' || e.shiftKey) host.redo();
     else host.undo();
   });
+  body.addEventListener(
+    'click',
+    (e) => {
+      const id = (e.target as Element).closest<HTMLElement>('[data-id]')?.dataset.id;
+      if (!stale || !id) return;
+      e.stopPropagation();
+      render();
+      body.querySelector<HTMLElement>(`[data-id="${CSS.escape(id)}"]`)?.click();
+    },
+    true,
+  );
   document.addEventListener('pointerdown', () => (pointerDown = true), true);
   for (const type of ['pointerup', 'pointercancel'])
     document.addEventListener(type, () => (pointerDown = false), true);
@@ -193,6 +206,7 @@ export function createVisual(root: HTMLElement, host: Host) {
   }
 
   function render(focus?: string) {
+    stale = false;
     if (mode === 'yaml') return;
     const active = document.activeElement as HTMLElement | null;
     const inside = body.contains(active);
@@ -618,13 +632,14 @@ export function createVisual(root: HTMLElement, host: Host) {
       if (!r.ok) return;
       apply(r.parsed, false);
       const before = JSON.stringify(path).slice(0, -1);
-      // The click that ends the edit may land on this row, whose handlers hold this same array.
       path[path.length - 1] = name;
       const after = JSON.stringify(path).slice(0, -1);
-      // A redraw finds the focused control by its id.
-      const row = input.closest('[data-field]');
-      for (const n of row?.querySelectorAll<HTMLElement>('[data-id]') ?? [])
-        n.dataset.id = n.dataset.id!.replace(before, () => after);
+      const moved = (s: string) => s.replace(before, () => after);
+      // A redraw finds the focused or clicked control by its id.
+      for (const n of body.querySelectorAll<HTMLElement>('[data-id]'))
+        n.dataset.id = moved(n.dataset.id!);
+      for (const [k, v] of [...picks]) picks.set(moved(k), v);
+      stale = true;
     };
     input.addEventListener('keydown', (e) => {
       if (e.isComposing || (e.key !== 'Enter' && e.key !== 'Escape')) return;

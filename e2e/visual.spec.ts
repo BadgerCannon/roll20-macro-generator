@@ -90,6 +90,26 @@ test('keyboard focus stays on a field that was renamed', async ({ page }) => {
   await expect(page.getByRole('button', { name: /^Edit Reach:/ })).toBeFocused();
 });
 
+test('a click that ends a rename opens the text inside the renamed field', async ({ page }) => {
+  await setDsl(
+    page,
+    `macros:
+  m:
+    template: default
+    fields:
+      menu: { choose: { prompt: Pick, options: [{ label: One }, { label: Two }] } }
+`,
+  );
+  await view(page, 'Card');
+  await page.getByLabel('Show option of Pick').selectOption('Two');
+  await page.getByRole('button', { name: 'Rename menu' }).click();
+  await page.getByRole('textbox', { name: 'New name for menu' }).fill('list');
+  await page.getByRole('button', { name: 'Edit label: Two' }).click();
+  await expect(page.getByRole('textbox', { name: 'label' })).toBeFocused();
+  await page.keyboard.type('!');
+  await expect(page.locator('.card pre').first()).toContainText('{{list=?{Pick\n|One\n|Two!\n} }}');
+});
+
 test('card overrides and removes inherited fields in the child only', async ({ page }) => {
   await setDsl(page, SRC);
   await view(page, 'Card');
